@@ -1,0 +1,604 @@
+---
+# Source: streamx/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hotstar-config
+  namespace: hotstar
+data:
+  AUTH_SERVICE_URL: http://auth-service:8000
+  CONTENT_SERVICE_URL: http://content-service:8000
+  HISTORY_SERVICE_URL: http://history-service:8000
+  LOG_LEVEL: INFO
+  MYSQL_HOST: mysql
+  MYSQL_PORT: "3306"
+  S3_BUCKET: hotstar-media
+  S3_ENDPOINT: http://seaweedfs:8333
+  USER_SERVICE_URL: http://user-service:8000
+  VIDEO_SERVICE_URL: http://video-service:8000
+  WATCHLIST_SERVICE_URL: http://watchlist-service:8000
+---
+# Source: streamx/templates/database/mysql-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: hotstar
+
+spec:
+  selector:
+    app: mysql
+
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+      protocol: TCP
+
+  type: ClusterIP
+---
+# Source: streamx/templates/frontend/frontend-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: hotstar
+
+spec:
+  selector:
+    app: frontend
+
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+
+  type: ClusterIP
+---
+# Source: streamx/templates/gateway/gateway-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: hotstar
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+---
+# Source: streamx/templates/services/auth-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: hotstar
+spec:
+  selector:
+    app: auth-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+
+---
+# Source: streamx/templates/services/content-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: content-service
+  namespace: hotstar
+spec:
+  selector:
+    app: content-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+
+---
+# Source: streamx/templates/services/history-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: history-service
+  namespace: hotstar
+spec:
+  selector:
+    app: history-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+
+---
+# Source: streamx/templates/services/user-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: hotstar
+spec:
+  selector:
+    app: user-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+
+---
+# Source: streamx/templates/services/video-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: video-service
+  namespace: hotstar
+spec:
+  selector:
+    app: video-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+
+---
+# Source: streamx/templates/services/watchlist-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: watchlist-service
+  namespace: hotstar
+spec:
+  selector:
+    app: watchlist-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
+
+---
+# Source: streamx/templates/storage/seaweedfs-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs
+  namespace: hotstar
+
+spec:
+  selector:
+    app: seaweedfs
+
+  ports:
+    - name: s3
+      port: 8333
+      targetPort: 8333
+      protocol: TCP
+
+  type: ClusterIP
+---
+# Source: streamx/templates/frontend/frontend-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: hotstar
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: frontend
+
+  template:
+    metadata:
+      labels:
+        app: frontend
+
+    spec:
+      containers:
+        - name: frontend
+          image: "hotstar/web:fixed1"
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 80
+              name: http
+
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+---
+# Source: streamx/templates/gateway/gateway-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: hotstar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+        - name: api-gateway
+          image: "hotstar/api-gateway:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: hotstar-config
+            - secretRef:
+                name: hotstar-secret
+
+---
+# Source: streamx/templates/services/auth-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: hotstar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auth-service
+  template:
+    metadata:
+      labels:
+        app: auth-service
+    spec:
+      containers:
+        - name: auth-service
+          image: "hotstar/auth-service:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: hotstar-config
+            - secretRef:
+                name: hotstar-secret
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: AUTH_DATABASE_URL
+
+---
+# Source: streamx/templates/services/content-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-service
+  namespace: hotstar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: content-service
+  template:
+    metadata:
+      labels:
+        app: content-service
+    spec:
+      containers:
+        - name: content-service
+          image: "hotstar/content-service:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: hotstar-config
+            - secretRef:
+                name: hotstar-secret
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: CONTENT_DATABASE_URL
+
+---
+# Source: streamx/templates/services/history-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: history-service
+  namespace: hotstar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: history-service
+  template:
+    metadata:
+      labels:
+        app: history-service
+    spec:
+      containers:
+        - name: history-service
+          image: "hotstar/history-service:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: hotstar-config
+            - secretRef:
+                name: hotstar-secret
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: HISTORY_DATABASE_URL
+
+---
+# Source: streamx/templates/services/user-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: hotstar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user-service
+          image: "hotstar/user-service:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: hotstar-config
+            - secretRef:
+                name: hotstar-secret
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: USER_DATABASE_URL
+
+---
+# Source: streamx/templates/services/video-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: video-service
+  namespace: hotstar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: video-service
+  template:
+    metadata:
+      labels:
+        app: video-service
+    spec:
+      containers:
+        - name: video-service
+          image: "hotstar/video-service:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: hotstar-config
+            - secretRef:
+                name: hotstar-secret
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: VIDEO_DATABASE_URL
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: MINIO_ROOT_USER
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: MINIO_ROOT_PASSWORD
+
+---
+# Source: streamx/templates/services/watchlist-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: watchlist-service
+  namespace: hotstar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: watchlist-service
+  template:
+    metadata:
+      labels:
+        app: watchlist-service
+    spec:
+      containers:
+        - name: watchlist-service
+          image: "hotstar/watchlist-service:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: hotstar-config
+            - secretRef:
+                name: hotstar-secret
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: WATCHLIST_DATABASE_URL
+
+---
+# Source: streamx/templates/database/mysql-statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  namespace: hotstar
+
+spec:
+  serviceName: mysql
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: mysql
+
+  template:
+    metadata:
+      labels:
+        app: mysql
+
+    spec:
+      containers:
+        - name: mysql
+          image: "mysql:8.4"
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 3306
+              name: mysql
+
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: MYSQL_ROOT_PASSWORD
+          volumeMounts:
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+      volumes:
+        - name: mysql-storage
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+---
+# Source: streamx/templates/storage/seaweedfs-statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: seaweedfs
+  namespace: hotstar
+
+spec:
+  serviceName: seaweedfs
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: seaweedfs
+
+  template:
+    metadata:
+      labels:
+        app: seaweedfs
+
+    spec:
+      containers:
+        - name: seaweedfs
+          image: "chrislusf/seaweedfs:latest"
+          imagePullPolicy: IfNotPresent
+
+          args:
+            - server
+            - -dir=/data
+            - -s3
+            - -s3.port=8333
+
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: MINIO_ROOT_USER
+
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hotstar-secret
+                  key: MINIO_ROOT_PASSWORD
+
+          ports:
+            - containerPort: 8333
+              name: s3
+              protocol: TCP
+            - containerPort: 9333
+              name: master
+              protocol: TCP
+            - containerPort: 8080
+              name: volume
+              protocol: TCP
+
+          volumeMounts:
+            - name: seaweedfs-storage
+              mountPath: /data
+
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+
+      volumes:
+        - name: seaweedfs-storage
+          persistentVolumeClaim:
+            claimName: seaweedfs-pvc

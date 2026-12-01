@@ -1,0 +1,92 @@
+[
+  {
+    "Namespace": "hotstar",
+    "Kind": "deployments",
+    "Name": "api-gateway",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "deployments",
+    "Name": "auth-service",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "deployments",
+    "Name": "content-service",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "deployments",
+    "Name": "frontend",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "deployments",
+    "Name": "history-service",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "deployments",
+    "Name": "user-service",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "deployments",
+    "Name": "video-service",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "deployments",
+    "Name": "watchlist-service",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "statefulsets",
+    "Name": "mysql",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "hotstar",
+    "Kind": "statefulsets",
+    "Name": "seaweedfs",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "monitoring",
+    "Kind": "deployments",
+    "Name": "monitoring-grafana",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "monitoring",
+    "Kind": "deployments",
+    "Name": "monitoring-kube-prometheus-operator",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "monitoring",
+    "Kind": "deployments",
+    "Name": "monitoring-kube-state-metrics",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "monitoring",
+    "Kind": "statefulsets",
+    "Name": "alertmanager-monitoring-kube-prometheus-alertmanager",
+    "Replicas": 1
+  },
+  {
+    "Namespace": "monitoring",
+    "Kind": "statefulsets",
+    "Name": "prometheus-monitoring-kube-prometheus-prometheus",
+    "Replicas": 1
+  }
+]
