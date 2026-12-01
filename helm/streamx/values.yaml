@@ -5,9 +5,15 @@ configMap:
   data:
     MYSQL_HOST: mysql
     MYSQL_PORT: "3306"
-    S3_ENDPOINT: http://seaweedfs:9000
+    S3_ENDPOINT_URL: http://seaweedfs:8333
     S3_BUCKET: hotstar-media
     LOG_LEVEL: INFO
+    AUTH_SERVICE_URL: "http://auth-service:8000"
+    USER_SERVICE_URL: "http://user-service:8000"
+    CONTENT_SERVICE_URL: "http://content-service:8000"
+    VIDEO_SERVICE_URL: "http://video-service:8000"
+    WATCHLIST_SERVICE_URL: "http://watchlist-service:8000"
+    HISTORY_SERVICE_URL: "http://history-service:8000"
 
 secret:
   name: hotstar-secret
@@ -64,7 +70,7 @@ frontend:
     repository: hotstar/web
     tag: fixed1
     pullPolicy: IfNotPresent
-  port: 80
+  port: 8080
   portName: http
   resources:
     requests:
@@ -88,7 +94,7 @@ services:
       repository: hotstar/auth-service
       tag: local
       pullPolicy: IfNotPresent
-    containerPort: 8000
+    containerPort: 8001
     service:
       type: ClusterIP
       portName: http
@@ -105,7 +111,7 @@ services:
       repository: hotstar/content-service
       tag: local
       pullPolicy: IfNotPresent
-    containerPort: 8000
+    containerPort: 8003
     service:
       type: ClusterIP
       portName: http
@@ -122,12 +128,12 @@ services:
       repository: hotstar/history-service
       tag: local
       pullPolicy: IfNotPresent
-    containerPort: 8000
+    containerPort: 8006
     service:
       type: ClusterIP
       portName: http
       port: 8000
-      targetPort: 8000
+      targetPort: 8006
       protocol: TCP
     env:
       - name: DATABASE_URL
@@ -139,12 +145,12 @@ services:
       repository: hotstar/user-service
       tag: local
       pullPolicy: IfNotPresent
-    containerPort: 8000
+    containerPort: 8002
     service:
       type: ClusterIP
       portName: http
       port: 8000
-      targetPort: 8000
+      targetPort: 8002
       protocol: TCP
     env:
       - name: DATABASE_URL
@@ -156,12 +162,12 @@ services:
       repository: hotstar/video-service
       tag: local
       pullPolicy: IfNotPresent
-    containerPort: 8000
+    containerPort: 8004
     service:
       type: ClusterIP
       portName: http
       port: 8000
-      targetPort: 8000
+      targetPort: 8004
       protocol: TCP
     env:
       - name: DATABASE_URL
@@ -177,12 +183,12 @@ services:
       repository: hotstar/watchlist-service
       tag: local
       pullPolicy: IfNotPresent
-    containerPort: 8000
+    containerPort: 8005
     service:
       type: ClusterIP
       portName: http
       port: 8000
-      targetPort: 8000
+      targetPort: 8005
       protocol: TCP
     env:
       - name: DATABASE_URL
@@ -231,3 +237,5 @@ seaweedfs:
     port: 8333
     targetPort: 8333
     protocol: TCP
+
+

@@ -2,6 +2,8 @@
 # watchlist-service - multi-stage build. Build context is the repository root:
 #   docker build -f services/watchlist/Dockerfile -t hotstar/watchlist .
 FROM python:3.12-slim AS builder
+COPY certs/zscaler-ca/ /usr/local/share/ca-certificates/zscaler/
+RUN update-ca-certificates
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
@@ -24,3 +26,4 @@ EXPOSE 8005
 HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
   CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8005')+'/health',timeout=3)" || exit 1
 ENTRYPOINT ["/srv/entrypoint.sh"]
+
