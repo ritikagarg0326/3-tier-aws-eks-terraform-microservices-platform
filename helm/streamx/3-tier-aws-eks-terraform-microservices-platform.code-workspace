@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"name": "3-tier-aws-eks-terraform-microservices-platform",
+			"path": "../.."
+		},
+		{
+			"name": "monitoring",
+			"path": "../../../streamx-grafana-dashboards/monitoring"
+		}
+	],
+	"settings": {}
+}
