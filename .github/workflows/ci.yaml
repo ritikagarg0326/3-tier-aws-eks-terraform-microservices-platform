@@ -5,13 +5,16 @@ on:
   push:
     branches:
       - master
-      
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+
+  # ==========================================
+  # JOB 1: VALIDATE HELM CHART
+  # ==========================================
 
   validate-helm:
     name: Validate Helm Chart
@@ -25,10 +28,14 @@ jobs:
         uses: azure/setup-helm@v4
 
       - name: Helm lint
-        run: helm lint ./helm/hotstar
+        run: helm lint ./helm/streamx
 
       - name: Validate Helm templates
-        run: helm template hotstar ./helm/hotstar -n hotstar
+        run: helm template hotstar ./helm/streamx -n hotstar
+
+  # ==========================================
+  # JOB 2: BUILD AND PUSH DOCKER IMAGES
+  # ==========================================
 
   build-and-push:
     name: Build and Push Docker Images
@@ -39,6 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+
           - service: frontend
             image: web
             dockerfile: frontend/Dockerfile
@@ -83,7 +91,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set image tag
+      - name: Generate image tag
         id: vars
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
 
@@ -105,16 +113,20 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:${{ steps.vars.outputs.tag }}
 
+  # ==========================================
+  # JOB 3: UPDATE HELM IMAGE TAGS
+  # ==========================================
+
   update-helm:
     name: Update Helm Image Tags
     needs: build-and-push
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout master branch
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: master
           fetch-depth: 0
 
       - name: Install Python dependencies
@@ -134,7 +146,7 @@ jobs:
           yaml = YAML()
           yaml.preserve_quotes = True
 
-          file_path = "helm/hotstar/values.yaml"
+          file_path = "helm/streamx/values.yaml"
 
           with open(file_path, "r") as f:
               values = yaml.load(f)
@@ -154,19 +166,25 @@ jobs:
           }
 
           for service, (section, *path) in image_mapping.items():
+
               node = values[section]
 
               for key in path[:-1]:
                   node = node[key]
 
               image = node["image"]
+
               image["repository"] = f"{username}/{path[-1]}"
               image["tag"] = tag
 
-              print(f"Updated {service}: {image['repository']}:{tag}")
+              print(
+                  f"Updated {service}: "
+                  f"{image['repository']}:{tag}"
+              )
 
           with open(file_path, "w") as f:
               yaml.dump(values, f)
+
           PY
 
       - name: Commit and push updated Helm values
@@ -174,7 +192,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add helm/hotstar/values.yaml
+          git add helm/streamx/values.yaml
 
           if git diff --cached --quiet; then
             echo "No Helm changes to commit."
@@ -182,4 +200,5 @@ jobs:
           fi
 
           git commit -m "ci: update Hotstar image tags [skip ci]"
-          git push origin HEAD:main
+
+          git push origin HEAD:master
