@@ -9,3 +9,8 @@ data:
   S3_ENDPOINT: http://seaweedfs:9000
   S3_BUCKET: hotstar-media
   LOG_LEVEL: INFO
+  AUTH_SERVICE_URL: http://auth-service:8000
+  CONTENT_SERVICE_URL: http://content-service:8000
+  VIDEO_SERVICE_URL: http://video-service:8000
+  WATCHLIST_SERVICE_URL: http://watchlist-service:8000
+  HISTORY_SERVICE_URL: http://history-service:8000
